@@ -27,3 +27,8 @@ output "service" {
   description = "ECS のサービス（deploy.ps1 が使う）"
   value       = aws_ecs_service.app.name
 }
+
+output "distribution_id" {
+  description = "CloudFront の ID（deploy.ps1 がキャッシュを消すのに使う）"
+  value       = aws_cloudfront_distribution.app.id
+}
