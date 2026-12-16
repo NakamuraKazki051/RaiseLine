@@ -56,7 +56,14 @@ cd frontend; npm test     # 画面（Vitest）
 ./e2e/run.ps1 -SkipBuild -Grep 新着   # 名前で絞って動かす
 ```
 
-PR と master への push では、この3つを GitHub Actions が自動で動かす。結合テストが失敗すると、画面の記録を Artifacts に残す。
+静的解析（間違いにつながる書き方だけを調べる）:
+
+```powershell
+cd backend; mvn checkstyle:check   # Checkstyle（規則は backend/checkstyle.xml）
+cd frontend; npm run lint          # Oxlint（規則は frontend/.oxlintrc.json）
+```
+
+PR と master への push では、静的解析と、この3つのテストを GitHub Actions が自動で動かす。結合テストが失敗すると、画面の記録を Artifacts に残す。
 
 性能テスト（ユーザー1,000人・投稿10万件。テスト用の DB を作って、終わったら消す。k6 が必要）:
 

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!-- mvn checkstyle:check で使う規則。間違いにつながる書き方と、消し忘れだけを調べる(書き方の好みは調べない) -->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="error"/>
+  <module name="FileTabCharacter"/>
+  <module name="TreeWalker">
+    <!-- import -->
+    <module name="UnusedImports"/>
+    <module name="RedundantImport"/>
+    <module name="IllegalImport"/>
+    <!-- 間違いにつながる書き方 -->
+    <module name="EqualsHashCode"/>
+    <module name="StringLiteralEquality"/>
+    <module name="CovariantEquals"/>
+    <module name="EmptyStatement"/>
+    <module name="EmptyBlock">
+      <property name="option" value="text"/>
+    </module>
+    <module name="FallThrough"/>
+    <module name="MissingSwitchDefault"/>
+    <module name="ModifiedControlVariable"/>
+    <module name="NoFinalizer"/>
+    <module name="OneStatementPerLine"/>
+    <module name="NeedBraces"/>
+    <!-- 名前と書き方のそろえ -->
+    <module name="TypeName">
+      <!-- V11__BackfillHashtags のような名前は、Flyway の決まり -->
+      <property name="format" value="^([A-Z][a-zA-Z0-9]*|V\d+__[A-Z][a-zA-Z0-9]*)$"/>
+    </module>
+    <module name="MethodName"/>
+    <module name="ModifierOrder"/>
+    <module name="UpperEll"/>
+    <module name="ArrayTypeStyle"/>
+  </module>
+</module>

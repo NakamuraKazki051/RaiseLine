@@ -30,6 +30,8 @@ let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let pingTimer: ReturnType<typeof setInterval> | undefined;
 
 function emit(event: RealtimeEvent) {
+  // 知らせを受けた側が、その場で登録を外す・足すことがあるので、写しを回す
+  // oxlint-disable-next-line unicorn/no-useless-spread
   for (const listener of [...listeners]) listener(event);
 }
 

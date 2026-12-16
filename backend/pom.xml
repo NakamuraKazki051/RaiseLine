@@ -115,6 +115,27 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
+      <!-- 静的解析。CI で mvn checkstyle:check を実行する(規則は checkstyle.xml) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>3.6.0</version>
+        <dependencies>
+          <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>14.5.0</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <configLocation>checkstyle.xml</configLocation>
+          <includeTestSourceDirectory>true</includeTestSourceDirectory>
+          <!-- resources には画面(frontend/dist)も入るので、Java だけを調べる -->
+          <includeResources>false</includeResources>
+          <includeTestResources>false</includeTestResources>
+          <consoleOutput>true</consoleOutput>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>

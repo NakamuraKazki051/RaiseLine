@@ -115,7 +115,9 @@ class RepostTest extends ApiTestSupport {
         JsonNode all = body(perform(get("/api/timeline").cookie(alice)));
         List<JsonNode> carolsInAll = new ArrayList<>();
         all.get("posts").forEach(p -> {
-            if (p.get("id").asString().equals(carols)) carolsInAll.add(p);
+            if (p.get("id").asString().equals(carols)) {
+                carolsInAll.add(p);
+            }
         });
         assertEquals(1, carolsInAll.size());
         assertTrue(carolsInAll.getFirst().get("repostedBy").isNull());
