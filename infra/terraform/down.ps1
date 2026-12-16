@@ -1,5 +1,5 @@
 #Requires -Version 7
-# 環境（EC2・RDS・Elastic IP など）を全部消す。
+# 環境（CloudFront・S3・ALB・Fargate・RDS）を全部消す。
 # DBのデータは、消す前にRDSのスナップショットに保存し、次の up.ps1 で復元する。
 # 使い方:  ./down.ps1          （確認あり）
 #          ./down.ps1 -Force   （確認なし）

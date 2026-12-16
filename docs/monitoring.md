@@ -5,9 +5,9 @@ AWS で動かしているあいだ、止まったこととエラーが増えた�
 ## 構成
 
 - アプリはログを標準出力に出すだけで、CloudWatch を知らない
-- Docker の `awslogs` ドライバーが、ログを CloudWatch Logs の `/sns-app/app` に送る。保存は7日
+- Fargate の `awslogs` ドライバーが、ログを CloudWatch Logs の `/sns-app/app` に送る。保存は7日
 - ログの中身から、メトリクスフィルターが指標を作る
-- メモリとディスクは、EC2 の `report-metrics` が5分ごとに送る。常駐の Agent は置かない（EC2 のメモリは1GB）
+- メモリの使用率は、ECS が無料で送る（`AWS/ECS` の `MemoryUtilization`）
 - アラームは SNS のトピック `sns-app-alarms` からメールで通知する
 - トピックと宛先だけは `infra/terraform/storage` にあり、`down.ps1` で消えない。ほかは環境と一緒に消えるので、止めているあいだは監視も通知もしない
 
@@ -39,10 +39,9 @@ AWS では `LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash` で、1行1件の JSON �
 | サーバーエラーが多い | 5分の `ERROR` が5件を超える |
 | 応答が遅い | 10分の「遅いリクエスト」が20件を超える |
 | 確認メールを送れない | 5分に1件でも失敗する |
-| メモリが足りない | 空きが10分続けて10%を下回る |
-| ディスクが足りない | 使用率が10分続けて85%を超える |
+| メモリが足りない | 使用率が10分続けて90%を超える |
 
-「アプリが応答しない」は、データ不足に変わったときに通知する。EC2 ごと止まったときも通知される。`up.ps1` でアプリが起動すると OK に変わるので、OK のメールが1通届く。
+「アプリが応答しない」は、データ不足に変わったときに通知する。タスクごと止まったときも通知される。`up.ps1` でアプリが起動すると OK に変わるので、OK のメールが1通届く。
 
 アラームの名前はメールの件名に出る。日本語は件名で崩れるので英字にして、説明を本文に出す。
 
@@ -57,7 +56,7 @@ AWS では `LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash` で、1行1件の JSON �
 1. CloudFront の URL を Chrome で開き、ログインと投稿ができるか確かめる
 2. CloudWatch Logs Insights で `/sns-app/app` を開き、その時刻の `level = "ERROR"` のログを見る
 3. `request_id` で、同じリクエストのログを絞る
-4. 応答しないときは、Session Manager で EC2 に入り、`docker compose ps` と `docker compose logs app` を見る
+4. 応答しないときは、ECS コンソールで、クラスター `sns-app` のサービスのイベントと、止まったタスクの「停止理由」を見る
 5. 不具合なら、再現するテストを先に書いて直す
 
 `down.ps1` でログも消えるので、調べ終わってから止める。

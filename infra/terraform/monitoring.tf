@@ -1,7 +1,7 @@
 # 監視とログ（CloudWatch）。考え方は docs/monitoring.md
 # ここのものは down.ps1 で環境と一緒に消える。止めているあいだは、監視も動かない。
 # 通知先の SNS トピックだけは storage/ にある（メールの確認を毎回しなくて済むように）
-# 無料枠: ログ 5GB、アラーム 10個、カスタム指標 10個。ここで使うのはアラーム6個、指標6個
+# 無料枠: ログ 5GB、アラーム 10個、カスタム指標 10個。ここで使うのはアラーム5個、指標4個
 
 locals {
   metric_namespace = "SnsApp"
@@ -88,56 +88,23 @@ resource "aws_cloudwatch_metric_alarm" "counts" {
   depends_on = [aws_cloudwatch_log_metric_filter.app]
 }
 
-# メモリとディスクは、EC2 の report-metrics が5分ごとに送る（user_data.sh.tftpl）
+# メモリの使用率は ECS が無料で送ってくる。ディスクはタスクごとの使い捨てで、ためるものが無いので見ない
 resource "aws_cloudwatch_metric_alarm" "memory" {
   alarm_name          = "${var.project}-memory"
   alarm_description   = "メモリが足りない"
-  namespace           = local.metric_namespace
-  metric_name         = "MemoryAvailablePercent"
-  statistic           = "Average"
-  period              = 300
-  evaluation_periods  = 2
-  comparison_operator = "LessThanThreshold"
-  threshold           = 10
-  treat_missing_data  = "notBreaching"
-
-  alarm_actions = [data.aws_sns_topic.alarms.arn]
-}
-
-resource "aws_cloudwatch_metric_alarm" "disk" {
-  alarm_name          = "${var.project}-disk"
-  alarm_description   = "ディスクが足りない"
-  namespace           = local.metric_namespace
-  metric_name         = "DiskUsedPercent"
+  namespace           = "AWS/ECS"
+  metric_name         = "MemoryUtilization"
   statistic           = "Average"
   period              = 300
   evaluation_periods  = 2
   comparison_operator = "GreaterThanThreshold"
-  threshold           = 85
+  threshold           = 90
   treat_missing_data  = "notBreaching"
 
+  dimensions = {
+    ClusterName = aws_ecs_cluster.app.name
+    ServiceName = aws_ecs_service.app.name
+  }
+
   alarm_actions = [data.aws_sns_topic.alarms.arn]
-}
-
-# EC2 がログと指標を送るための権限（このロググループと、この名前空間だけ）
-resource "aws_iam_role_policy" "monitoring" {
-  name = "monitoring"
-  role = aws_iam_role.ec2.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "${aws_cloudwatch_log_group.app.arn}:*"
-      },
-      {
-        Effect    = "Allow"
-        Action    = "cloudwatch:PutMetricData"
-        Resource  = "*"
-        Condition = { StringEquals = { "cloudwatch:namespace" = local.metric_namespace } }
-      },
-    ]
-  })
 }

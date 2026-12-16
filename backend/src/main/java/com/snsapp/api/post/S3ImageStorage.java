@@ -7,7 +7,7 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 /**
  * AWS 用: 画像を S3 のバケット(非公開)に置く。画面には S3 の URL を出さず、アプリが読んで返す
  * (ログインしている人だけが見られるようにするため)。
- * 認証は EC2 のロール(IAM)をそのまま使うので、アクセスキーは要らない
+ * 認証は Fargate のタスクのロール(IAM)をそのまま使うので、アクセスキーは要らない
  */
 public class S3ImageStorage implements ImageStorage {
 

@@ -15,8 +15,8 @@ import java.security.MessageDigest;
 
 /**
  * AWS で、自分の CloudFront を通ったリクエストだけを受け付ける。
- * EC2 の80番は CloudFront 全体に開いているので、他人が作った CloudFront からも届く。
- * 自分の CloudFront だけが秘密のヘッダーを付けるので、これが無ければ断る。ローカルは app.origin-secret が空で、確かめない
+ * ロードバランサーは非公開だが、設定を間違えて外から届くようになっても、ここで断る(二重の守り)。
+ * 自分の CloudFront だけが秘密のヘッダーを付けるので、これが無ければ断る。ロードバランサーの死活確認にも 403 を返す。ローカルは app.origin-secret が空で、確かめない
  */
 @Component
 public class OriginSecretFilter extends OncePerRequestFilter {

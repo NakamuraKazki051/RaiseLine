@@ -29,7 +29,7 @@ RaiseLine は旧Twitter風のテキストSNS。140文字の投稿を書いて、
 | バックエンド | Java 25 + Spring Boot 4.1 + Maven（Spring Data JPA、Flyway、BCrypt） |
 | データベース | MySQL 8.4（ローカルは Docker、AWS は RDS） |
 | テスト | JUnit 5 + MockMvc（テスト用 DB は H2）、フロントは Vitest |
-| インフラ | AWS（EC2 + RDS、画像は S3、HTTPS は CloudFront）+ Terraform |
+| インフラ | AWS（画面は S3 + CloudFront、API は Fargate + RDS、画像は S3。EC2 は使わない）+ Terraform |
 
 - 画面と API は同じオリジンで配信する（ビルドした React を Spring Boot の静的ファイルとして同梱）。ログインの Cookie をそのまま使えるので、JWT が要らない
 - 手本: バックエンドは `task-manager-app`（Spring Boot）、デプロイは `finance-manager-app`（EC2 + RDS）
@@ -92,3 +92,5 @@ sns-app/
 | プロトタイプ | `prototype/index.html` をブラウザで直接開き、全画面への遷移と、投稿・削除の確認・もっと見る・残り文字数・エラー表示の動きを確認 |
 | React | 2人のテストユーザーで、登録 → 投稿 → 相手のタイムラインに出る → ユーザーページ → 削除、を PC の Chrome とスマホ幅で確認 |
 | 性能 | タイムラインの1ページが 300ms 以内 |
+
+2026-12-17: AWS を EC2 なしの構成に変えた。画面は S3 から CloudFront で返し、API は非公開のロードバランサーの後ろの Fargate で動かす。CI に静的解析（Checkstyle・Oxlint）も入れた（PR #55）。
