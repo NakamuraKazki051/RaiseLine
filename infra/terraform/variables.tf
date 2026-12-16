@@ -10,21 +10,16 @@ variable "project" {
   default     = "sns-app"
 }
 
-variable "instance_type" {
-  description = "EC2のインスタンスタイプ。無料枠の対象（t3.micro / t4g.micro など）から選ぶ"
-  type        = string
-  default     = "t3.micro"
+variable "task_cpu" {
+  description = "アプリのタスクの CPU（1024 で 1 vCPU）。上げると料金も上がる"
+  type        = number
+  default     = 512
 }
 
-variable "root_volume_size" {
-  description = "ディスク容量（GB）。無料枠は合計30GBまで"
+variable "task_memory" {
+  description = "アプリのタスクのメモリ（MB）"
   type        = number
-  default     = 20
-
-  validation {
-    condition     = var.root_volume_size >= 8 && var.root_volume_size <= 30
-    error_message = "無料枠に収めるため、8〜30GBの範囲で指定してください。"
-  }
+  default     = 1024
 }
 
 variable "db_instance_class" {
@@ -49,4 +44,10 @@ variable "admin_usernames" {
   description = "管理者（通報を見て対応する人）のユーザー名。カンマ区切り。空なら誰もいない（terraform.tfvars で指定する）"
   type        = string
   default     = ""
+}
+
+variable "mail_configured" {
+  description = "確認メールを送る Gmail を Parameter Store に登録してあるか（up.ps1 が調べて指定する）"
+  type        = bool
+  default     = true
 }

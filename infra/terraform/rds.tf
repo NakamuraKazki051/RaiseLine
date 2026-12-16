@@ -1,13 +1,6 @@
 # RDS（MySQL）。無料枠の範囲：db.t4g.micro / シングルAZ / ストレージ20GB
-# インターネットからは接続できず、アプリのEC2からだけ 3306番で接続できる
+# インターネットからは接続できず、アプリ（Fargate のタスク）からだけ 3306番で接続できる
 # テーブルはアプリの起動時に Flyway が作る（backend/src/main/resources/db/migration）
-
-data "aws_subnets" "default" {
-  filter {
-    name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
-  }
-}
 
 resource "aws_db_subnet_group" "db" {
   name       = "${var.project}-db"
@@ -16,13 +9,13 @@ resource "aws_db_subnet_group" "db" {
 
 resource "aws_security_group" "db" {
   name        = "${var.project}-db"
-  description = "MySQL from the app EC2 only"
+  description = "MySQL from the app tasks only"
   vpc_id      = data.aws_vpc.default.id
 }
 
 resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
   security_group_id            = aws_security_group.db.id
-  description                  = "MySQL from app EC2"
+  description                  = "MySQL from app tasks"
   referenced_security_group_id = aws_security_group.app.id
   from_port                    = 3306
   to_port                      = 3306
@@ -35,7 +28,7 @@ ephemeral "random_password" "db" {
   special = false
 }
 
-# EC2が起動時に読むための保管場所。Parameter Store の標準パラメータは無料
+# タスクの起動時に ECS が読むための保管場所。Parameter Store の標準パラメータは無料
 # （Secrets Manager は1つあたり月0.4ドルかかるので使わない）
 resource "aws_ssm_parameter" "db_password" {
   name             = "/${var.project}/db/password"

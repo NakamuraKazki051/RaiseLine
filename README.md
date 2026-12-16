@@ -24,7 +24,7 @@
 | `e2e/` | 結合テスト（Playwright のシナリオ、実行スクリプト） |
 | `.github/workflows/` | PR ごとのテストの自動実行（GitHub Actions） |
 | `perf/` | 性能テスト（k6 のシナリオ、テストデータの SQL、実行スクリプト） |
-| `infra/terraform/` | AWS 環境（EC2 + RDS MySQL）と、作る・デプロイする・消すスクリプト |
+| `infra/terraform/` | AWS 環境（S3 + CloudFront + Fargate + RDS MySQL）と、作る・デプロイする・消すスクリプト |
 | `docker-compose.yml` | ローカルの MySQL 8.4（ポート 3307） |
 
 ## ローカルで動かす

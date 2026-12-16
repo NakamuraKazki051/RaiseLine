@@ -10,7 +10,7 @@ import java.nio.file.Path;
 
 /**
  * 画像の置き場所を選ぶ。app.images.s3-bucket(環境変数 IMAGES_S3_BUCKET)があれば S3、無ければディスク。
- * AWS の EC2 では user_data がこの環境変数を入れる
+ * AWS では infra/terraform/ecs.tf がこの環境変数を入れる
  */
 @Configuration
 public class ImageStorageConfig {

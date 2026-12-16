@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * つながっている画面(WebSocket)に「何かが変わった」を知らせる(F-28、docs/spec.md 4.14)。
  * 送るのは種類だけで、中身は画面がいつもの API で読み直す(権限の確かめを API に任せられる)。
- * つながりはアプリのメモリに持つ(EC2 は1台なので足りる。台数を増やすなら Redis などで配る)
+ * つながりはアプリのメモリに持つ(AWS でもタスクは1つなので足りる。台数を増やすなら Redis などで配る)
  */
 @Component
 public class RealtimeHub {

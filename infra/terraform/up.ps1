@@ -1,5 +1,5 @@
 #Requires -Version 7
-# 環境（EC2・RDS・Elastic IP など）を作る。
+# 環境（CloudFront・S3・ALB・Fargate・RDS）を作る。
 # down.ps1 で保存したDBのスナップショットがあれば、最新のものから復元する。
 # 作り終わったら、そのままアプリもデプロイする（deploy.ps1）。
 # 使い方:  ./up.ps1              （作って、デプロイする）
@@ -30,14 +30,15 @@ if (-not (Test-Path .terraform)) {
 }
 
 aws ssm get-parameter --region $region --name /sns-app/mail/password --query Parameter.Name --output text *> $null
-if ($LASTEXITCODE -ne 0) {
+$mailConfigured = $LASTEXITCODE -eq 0
+if (-not $mailConfigured) {
     Write-Warning '確認メールの Gmail が未登録です。このままだと新規登録の確認メールが届きません（README の「確認メールの送信」を参照）。'
 }
 
 $latest = aws rds describe-db-snapshots --region $region --snapshot-type manual `
     --query "reverse(sort_by(DBSnapshots[?starts_with(DBSnapshotIdentifier, '$db-') && Status=='available'], &SnapshotCreateTime))[0].DBSnapshotIdentifier" `
     --output text
-$tfArgs = @('apply', '-auto-approve', '-input=false')
+$tfArgs = @('apply', '-auto-approve', '-input=false', "-var=mail_configured=$($mailConfigured.ToString().ToLower())")
 if ($latest -and $latest -ne 'None') {
     Write-Host "DBをスナップショットから復元します: $latest"
     $tfArgs += "-var=db_snapshot_identifier=$latest"
@@ -45,12 +46,11 @@ if ($latest -and $latest -ne 'None') {
     Write-Host 'スナップショットがないので、空のDBを作ります（テーブルはアプリの起動時に Flyway が作ります）。'
 }
 
-Write-Host '環境を作っています（RDSの作成に10分ほどかかります）'
+Write-Host '環境を作っています（RDS と CloudFront の作成に15分ほどかかります）'
 & $tf @tfArgs
 if ($LASTEXITCODE -ne 0) { throw 'terraform apply に失敗しました。もう一度 ./up.ps1 を実行してください。' }
 
 $url = & $tf output -raw app_url
-# サーバーの準備（Docker など）が終わるのを待つのは deploy.ps1 がやる
 if (-not $SkipDeploy) {
     & "$PSScriptRoot\deploy.ps1"
 }
