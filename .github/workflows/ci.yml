@@ -1,4 +1,5 @@
-# PR と master への push のたびに、API・画面・結合のテストを自動で動かす
+# PR と master への push のたびに、静的解析と、API・画面・結合のテストを自動で動かす
+# パスで絞らない。master の保護で3つのジョブを必須にしているので、動かないジョブがあると PR をマージできなくなる
 name: CI
 
 on:
@@ -26,8 +27,12 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - run: mvn -B test
+      - name: 静的解析（Checkstyle）
         working-directory: backend
+        run: mvn -B checkstyle:check
+      - name: テスト
+        working-directory: backend
+        run: mvn -B test
 
   frontend:
     name: 画面のテスト
@@ -44,8 +49,12 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - name: 静的解析（Oxlint）
+        run: npm run lint
+      - name: 型チェックとビルド
+        run: npm run build
+      - name: テスト
+        run: npm test
 
   integration:
     name: 結合テスト

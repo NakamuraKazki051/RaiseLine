@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // バグにつながる書き方だけを調べる(書き方の好みは調べない)。TypeScript 7 に typescript-eslint が対応していないので、ESLint ではなく Oxlint を使う
+  "plugins": ["typescript", "react", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // React Compiler 向けの規則。Compiler は使っていない
+    "react/refs": "off",
+    "react/immutability": "off",
+    "react/set-state-in-effect": "off"
+  },
+  "ignorePatterns": ["dist", "src/api-schema.ts"]
+}

@@ -31,7 +31,7 @@ describe("PrivacySettings", () => {
 
   it("チェックを入れると鍵アカウントにする", async () => {
     vi.mocked(api).mockImplementation(async (path, options) =>
-      path === "/api/me/profile" ? { ...me, privateAccount: (options?.body as { privateAccount: boolean }).privateAccount } : [],
+      path === "/api/me/profile" ? { ...me, privateAccount: (options!.body as { privateAccount: boolean }).privateAccount } : [],
     );
     renderIt();
     await userEvent.click(screen.getByRole("checkbox", { name: "投稿を、承認したフォロワーだけに見せる" }));
