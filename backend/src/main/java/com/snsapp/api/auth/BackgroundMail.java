@@ -8,10 +8,12 @@ import org.springframework.stereotype.Component;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
- * 登録の有無を明かしてはいけないメール(パスワードの再設定・確認メールの再送)を、応答を返したあとに送る。
- * その場で送ると、登録済みのアドレスだけ Gmail とのやり取りの分(1秒ほど)応答が遅くなり、
+ * メールを、応答を返したあとに送る。
+ * 新規登録では、Gmail とのやり取りの分(1秒ほど。起動して最初の1通は数秒)待たせないため。
+ * パスワードの再設定と確認メールの再送では、その場で送ると登録済みのアドレスだけ応答が遅くなり、
  * 応答の速さから登録の有無を推測できてしまうため。
  * 送れなかったことも呼んだ人には伝えない(ログには残す)。
  * テストは app.mail.background を false にして、その場で送る(テストのトランザクションの中で確かめるため)
@@ -20,6 +22,9 @@ import java.util.concurrent.Executors;
 public class BackgroundMail {
 
     private static final Logger log = LoggerFactory.getLogger(BackgroundMail.class);
+
+    /** 終了のときに、送りかけのメールを待つ長さ(ECS は止める合図から30秒で強制終了する) */
+    private static final int SHUTDOWN_WAIT_SECONDS = 20;
 
     // 回数の制限(宛先ごと・IP ごと)があるので、1本ずつ順に送れば足りる
     private final ExecutorService executor;
@@ -48,8 +53,17 @@ public class BackgroundMail {
 
     @PreDestroy
     void shutdown() {
-        if (executor != null) {
-            executor.shutdown();
+        if (executor == null) {
+            return;
+        }
+        // デプロイで入れ替わるときに、登録したばかりの人の確認メールを落とさない
+        executor.shutdown();
+        try {
+            if (!executor.awaitTermination(SHUTDOWN_WAIT_SECONDS, TimeUnit.SECONDS)) {
+                log.warn("送り終わらないメールを残して終了します");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 }

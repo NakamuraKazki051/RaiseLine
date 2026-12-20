@@ -104,7 +104,7 @@ export function LoginPage() {
           <p>
             {unverifiedEmail} に届いたメールのリンクを開くと、ログインできるようになります。リンクの有効期限は24時間です。
           </p>
-          <p>届かないときは、迷惑メールのフォルダも確認してください。</p>
+          <p>数分待っても届かないときは、迷惑メールのフォルダを確認するか、下のボタンで送り直してください。</p>
           {resent && <p className="notice">確認メールを送り直しました</p>}
           <button type="button" className="button" disabled={sending} onClick={resend}>
             {sending ? "送信中…" : "確認メールを送り直す"}
