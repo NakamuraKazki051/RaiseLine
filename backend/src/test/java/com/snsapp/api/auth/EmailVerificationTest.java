@@ -22,7 +22,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -175,18 +174,6 @@ class EmailVerificationTest extends ApiTestSupport {
         doThrow(ApiException.serviceUnavailable("送れません")).when(mailer).send(eq(email), any());
 
         resend(email).andExpect(status().isNoContent());
-    }
-
-    @Test
-    void aFailedMailDoesNotLeaveAnAccountBehind() throws Exception {
-        Map<String, Object> params = registerParams(newUsername());
-        String email = (String) params.get("email");
-        doThrow(ApiException.serviceUnavailable("送れません")).when(mailer).send(eq(email), any());
-
-        register(params).andExpect(status().isServiceUnavailable());
-
-        doNothing().when(mailer).send(eq(email), any());
-        register(params).andExpect(status().isCreated());
     }
 
     @Test

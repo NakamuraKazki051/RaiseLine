@@ -86,9 +86,10 @@ public class AuthController {
 
     @Operation(operationId = "register", summary = "ユーザー登録",
             description = "登録だけではログインしない。確認メールのリンクを開いたあと、ログインの API を呼ぶ。"
+                    + "確認メールは応答のあとに送るので、送れなくても 201 を返す。届かないときは再送の API を呼ぶ。"
                     + "1つの IP から1時間に5回まで(入力の誤りは数えない)")
     @PublicApi
-    @ApiErrors({400, 409, 429, 503})
+    @ApiErrors({400, 409, 429})
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
@@ -113,22 +114,21 @@ public class AuthController {
             user.verifyEmail(email, Instant.now());
         }
         // 上の存在チェックとこの保存の間に同じメールアドレス・ユーザー名が登録されると一意制約違反になる。その場合も409で返す
-        User saved;
+        User saved = saveNew(user);
+        if (emailVerification.isRequired()) {
+            // Gmail とのやり取りに数秒かかることがあるので、待たずに応答する。送れなくても登録は残し、画面のボタンから送り直せる
+            // (送り直さなければ24時間後に消え、同じ内容でまた登録できる)
+            backgroundMail.run(() -> emailVerification.send(saved, email));
+        }
+        return UserResponse.from(saved);
+    }
+
+    private User saveNew(User user) {
         try {
-            saved = userRepository.saveAndFlush(user);
+            return userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             throw ApiException.conflict("このメールアドレスまたはユーザー名は既に使われています");
         }
-        if (emailVerification.isRequired()) {
-            try {
-                emailVerification.send(saved, email);
-            } catch (ApiException e) {
-                // メールが届かないとログインできないアカウントになるので残さない。やり直せば同じ内容で登録できる
-                userRepository.delete(saved);
-                throw e;
-            }
-        }
-        return UserResponse.from(saved);
     }
 
     @Operation(operationId = "verifyEmail", summary = "メールアドレスの確認",

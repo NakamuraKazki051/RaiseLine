@@ -257,7 +257,8 @@ paths:
       - 認証
   /api/auth/register:
     post:
-      description: 登録だけではログインしない。確認メールのリンクを開いたあと、ログインの API を呼ぶ。1つの IP から1時間に5回まで(入力の誤りは数えない)
+      description: 登録だけではログインしない。確認メールのリンクを開いたあと、ログインの API を呼ぶ。確認メールは応答のあとに送るので、送れなくても
+        201 を返す。届かないときは再送の API を呼ぶ。1つの IP から1時間に5回まで(入力の誤りは数えない)
       operationId: register
       requestBody:
         content:
@@ -290,12 +291,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: 回数が多すぎる。少し待ってからやり直す
-        "503":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: 確認メールを送れなかった。少し待ってからやり直す
       security: []
       summary: ユーザー登録
       tags:

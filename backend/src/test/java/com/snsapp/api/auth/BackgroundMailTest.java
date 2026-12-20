@@ -4,12 +4,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 登録の有無を明かさないメールを、応答のあとに送る */
+/** メールを、応答のあとに送る */
 class BackgroundMailTest {
 
     @Test
@@ -31,6 +32,18 @@ class BackgroundMailTest {
         } finally {
             mail.shutdown();
         }
+    }
+
+    @Test
+    void shuttingDownWaitsForTheMailBeingSent() {
+        BackgroundMail mail = new BackgroundMail(true);
+        AtomicBoolean sent = new AtomicBoolean();
+        mail.run(() -> {
+            awaitQuietly(new CountDownLatch(1), 300);
+            sent.set(true);
+        });
+        mail.shutdown();
+        assertTrue(sent.get());
     }
 
     @Test
@@ -60,8 +73,12 @@ class BackgroundMailTest {
     }
 
     private static void awaitQuietly(CountDownLatch latch) {
+        awaitQuietly(latch, 5000);
+    }
+
+    private static void awaitQuietly(CountDownLatch latch, long millis) {
         try {
-            latch.await(5, TimeUnit.SECONDS);
+            latch.await(millis, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
