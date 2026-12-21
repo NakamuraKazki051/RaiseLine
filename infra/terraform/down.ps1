@@ -35,8 +35,22 @@ if ($LASTEXITCODE -eq 0) {
 }
 
 # 2. 全部消す
-& $tf destroy -auto-approve -input=false
-if ($LASTEXITCODE -ne 0) { throw 'terraform destroy に失敗しました。もう一度 ./down.ps1 を実行してください。' }
+# CloudFront の配信を消すと、ALB につなぐ VPC オリジンがしばらく「反映中」(Deploying)になり、
+# その間は消せない(IllegalDelete)。失敗したら、反映が終わるのを待ってから消し直す
+$vpcOrigin = 'sns-app-alb'
+$attempts = 3
+for ($attempt = 1; $attempt -le $attempts; $attempt++) {
+    & $tf destroy -auto-approve -input=false
+    if ($LASTEXITCODE -eq 0) { break }
+    if ($attempt -eq $attempts) { throw 'terraform destroy に失敗しました。もう一度 ./down.ps1 を実行してください。' }
+    Write-Host "消しきれなかったので、CloudFront の反映が終わるのを待ってから消し直します（$attempt 回目）"
+    $deadline = (Get-Date).AddMinutes(20)
+    while ((Get-Date) -lt $deadline) {
+        $status = aws cloudfront list-vpc-origins --query "VpcOriginList.Items[?Name=='$vpcOrigin'].Status" --output text
+        if ($LASTEXITCODE -eq 0 -and $status -ne 'Deploying') { break }
+        Start-Sleep -Seconds 20
+    }
+}
 
 # 3. 古いスナップショットを消す（新しいものから $keepSnapshots 個だけ残す。保存容量の料金を抑えるため）
 $old = aws rds describe-db-snapshots --region $region --snapshot-type manual `

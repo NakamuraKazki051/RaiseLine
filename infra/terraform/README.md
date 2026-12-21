@@ -75,7 +75,7 @@ cd infra/terraform
 |---|---|
 | `up.ps1` | 画像のバケットが無ければ作る（`storage/`）。最新のDBスナップショットがあれば、そこから RDS を復元して環境を作る（なければ空のDB）。そのあと `deploy.ps1` を実行してURLを表示する。`-SkipDeploy` を付けると作るだけ |
 | `deploy.ps1` | 画面（`npm run build`）と `app.jar`（`mvn package`）をビルドして S3 に置き、Fargate のタスクを入れ替える。CloudFront から画面が 200、画面のプログラムが JavaScript として届き、ログインなしの `/api/auth/me` が 401 を返したら完了。`-SkipBuild` を付けるとビルドを省く |
-| `down.ps1` | RDSのスナップショットを取り、完成を待ってから `terraform destroy` で全部消す（CloudFront も消える）。スナップショットに失敗したら何も消さずに止まる。スナップショットは最新の1つだけ残す（取り終えてから古いものを消すので、失敗しても前のものは残る） |
+| `down.ps1` | RDSのスナップショットを取り、完成を待ってから `terraform destroy` で全部消す（CloudFront も消える）。スナップショットに失敗したら何も消さずに止まる。スナップショットは最新の1つだけ残す（取り終えてから古いものを消すので、失敗しても前のものは残る）。CloudFront の反映待ちで消せなかったときは、反映が終わるのを待って自動で消し直す（最大3回） |
 
 - **作り直すたびに URL（`xxxx.cloudfront.net`）が変わります。** `up.ps1` の最後に表示されるURLを使ってください
 - 管理者やタスクの大きさなどを変えたい場合は、`terraform.tfvars.example` を `terraform.tfvars` という名前でコピーして編集します

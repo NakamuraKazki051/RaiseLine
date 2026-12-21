@@ -1990,7 +1990,8 @@ paths:
       tags:
       - ユーザー
     put:
-      description: 現在のパスワードが要る。パスワードを変えると、他の端末はログアウトされる(次の操作で 401)。メールアドレスは、新しいアドレスに届く確認メールのリンクを開くまで変わらない(1時間に3回まで)
+      description: 現在のパスワードが要る。パスワードを変えると、他の端末はログアウトされる(次の操作で 401)。メールアドレスは、新しいアドレスに届く確認メールのリンクを開くまで変わらない(1時間に3回まで)。確認メールは応答のあとに送るので、送れなくても
+        200 を返す
       operationId: updateAccount
       requestBody:
         content:
@@ -2029,12 +2030,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: 回数が多すぎる。少し待ってからやり直す
-        "503":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: 確認メールを送れなかった。少し待ってからやり直す
       summary: メールアドレスとパスワードを変える
       tags:
       - ユーザー
