@@ -1,5 +1,6 @@
 package com.snsapp.api.user;
 
+import com.snsapp.api.auth.BackgroundMail;
 import com.snsapp.api.auth.CurrentUser;
 import com.snsapp.api.block.BlockRepository;
 import com.snsapp.api.block.MuteRepository;
@@ -86,13 +87,16 @@ public class UserController {
     private final MuteRepository muteRepository;
     private final NotificationService notifications;
     private final FollowRequestRepository followRequests;
+    private final BackgroundMail backgroundMail;
 
     public UserController(UserRepository userRepository, UserIconRepository userIconRepository,
                           PostRepository postRepository, FollowRepository followRepository, PostViews postViews,
                           PasswordEncoder passwordEncoder, CurrentUser currentUser,
                           EmailVerificationService emailVerification, RateLimiter rateLimiter,
                           Visibility visibility, BlockRepository blockRepository, MuteRepository muteRepository,
-                          NotificationService notifications, FollowRequestRepository followRequests) {
+                          NotificationService notifications, FollowRequestRepository followRequests,
+                          BackgroundMail backgroundMail) {
+        this.backgroundMail = backgroundMail;
         this.notifications = notifications;
         this.followRequests = followRequests;
         this.visibility = visibility;
@@ -288,8 +292,9 @@ public class UserController {
 
     @Operation(operationId = "updateAccount", summary = "メールアドレスとパスワードを変える",
             description = "現在のパスワードが要る。パスワードを変えると、他の端末はログアウトされる(次の操作で 401)。"
-                    + "メールアドレスは、新しいアドレスに届く確認メールのリンクを開くまで変わらない(1時間に3回まで)")
-    @ApiErrors({400, 409, 429, 503})
+                    + "メールアドレスは、新しいアドレスに届く確認メールのリンクを開くまで変わらない(1時間に3回まで)。"
+                    + "確認メールは応答のあとに送るので、送れなくても 200 を返す")
+    @ApiErrors({400, 409, 429})
     @PutMapping("/me")
     public UserResponse updateMe(@Valid @RequestBody UpdateRequest request, HttpServletRequest httpRequest,
                                  HttpServletResponse httpResponse) {
@@ -301,6 +306,7 @@ public class UserController {
             throw ApiException.badRequest("現在のパスワードが正しくありません");
         }
 
+        String emailToVerify = null;
         if (request.email() != null && !request.email().isBlank()) {
             String email = request.email().trim().toLowerCase();
             if (!email.equals(user.getEmail())) {
@@ -312,7 +318,7 @@ public class UserController {
                     if (!rateLimiter.tryAcquire("email-change:" + userId, EMAIL_CHANGES, EMAIL_CHANGE_WINDOW)) {
                         throw ApiException.tooManyRequests("メールアドレスの変更の回数が多すぎます。1時間ほど待ってからもう一度お試しください");
                     }
-                    emailVerification.send(user, email);
+                    emailToVerify = email;
                 } else {
                     user.setEmail(email);
                 }
@@ -331,6 +337,11 @@ public class UserController {
             saved = userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             throw ApiException.conflict("このメールアドレスは既に登録されています: " + user.getEmail());
+        }
+        if (emailToVerify != null) {
+            // Gmail とのやり取りに数秒かかることがあるので、待たずに応答する(登録と同じ)。届かなければ、もう一度変更すれば送り直せる
+            String to = emailToVerify;
+            backgroundMail.run(() -> emailVerification.send(saved, to));
         }
         if (passwordChanged) {
             // 世代が進んで今の JWT も使えなくなったので、変更した本人にだけ新しい世代の JWT を渡す
