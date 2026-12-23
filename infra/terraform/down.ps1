@@ -47,9 +47,16 @@ for ($attempt = 1; $attempt -le $attempts; $attempt++) {
     $deadline = (Get-Date).AddMinutes(20)
     while ((Get-Date) -lt $deadline) {
         $status = aws cloudfront list-vpc-origins --query "VpcOriginList.Items[?Name=='$vpcOrigin'].Status" --output text
-        if ($LASTEXITCODE -eq 0 -and $status -ne 'Deploying') { break }
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host '  CloudFront の状態を確かめられませんでした（AWSのログインが切れていないか確認してください）。20秒後にもう一度確かめます'
+        } elseif ($status -ne 'Deploying') {
+            break
+        } else {
+            Write-Host "  CloudFront の反映を待っています（あと最長 $([int]($deadline - (Get-Date)).TotalMinutes) 分）"
+        }
         Start-Sleep -Seconds 20
     }
+    if ((Get-Date) -ge $deadline) { Write-Host '  20分待っても反映が終わらないので、このまま消し直してみます' }
 }
 
 # 3. 古いスナップショットを消す（新しいものから $keepSnapshots 個だけ残す。保存容量の料金を抑えるため）
